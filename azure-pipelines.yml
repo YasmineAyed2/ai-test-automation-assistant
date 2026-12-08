@@ -1,0 +1,96 @@
+# CI/CD: lint + test on every push/PR, deploy to Azure App Service from main only.
+trigger:
+  branches:
+    include: [main]
+
+pr:
+  branches:
+    include: [main]
+
+variables:
+  pythonVersion: '3.11'
+  azureSubscription: 'AZURE_SERVICE_CONNECTION_NAME'  # Azure Resource Manager service connection
+  webAppName: 'app-ado-playwright'
+
+stages:
+  - stage: Build
+    displayName: Lint, test and package
+    jobs:
+      - job: BuildJob
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: $(pythonVersion)
+            displayName: Use Python $(pythonVersion)
+
+          - script: |
+              python -m pip install --upgrade pip
+              pip install -r requirements-dev.txt
+            displayName: Install dependencies
+
+          - script: |
+              ruff check .
+              ruff format --check .
+            displayName: Lint
+
+          - script: pytest --junitxml=$(Build.ArtifactStagingDirectory)/test-results.xml
+            displayName: Unit tests
+
+          - task: PublishTestResults@2
+            condition: succeededOrFailed()
+            inputs:
+              testResultsFormat: JUnit
+              testResultsFiles: $(Build.ArtifactStagingDirectory)/test-results.xml
+            displayName: Publish test results
+
+          # Package only what the app needs at runtime (no tests, docs, .git, caches).
+          - task: CopyFiles@2
+            inputs:
+              SourceFolder: $(Build.SourcesDirectory)
+              Contents: |
+                spec_generator/**
+                !**/__pycache__/**
+                wsgi.py
+                requirements.txt
+              TargetFolder: $(Build.BinariesDirectory)/package
+            displayName: Stage runtime files
+
+          - task: ArchiveFiles@2
+            inputs:
+              rootFolderOrFile: $(Build.BinariesDirectory)/package
+              includeRootFolder: false
+              archiveType: zip
+              archiveFile: $(Build.ArtifactStagingDirectory)/$(Build.BuildId).zip
+              replaceExistingArchive: true
+            displayName: Archive application
+
+          - publish: $(Build.ArtifactStagingDirectory)/$(Build.BuildId).zip
+            artifact: drop
+            displayName: Publish artifact
+
+  - stage: Deploy
+    displayName: Deploy to Azure Web App
+    dependsOn: Build
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - deployment: DeployJob
+        pool:
+          vmImage: ubuntu-latest
+        environment: production
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                # Secrets (AZURE_OPENAI_API_KEY, ...) belong in App Service application
+                # settings / Key Vault references, never in this file or the repository.
+                - task: AzureWebApp@1
+                  inputs:
+                    azureSubscription: $(azureSubscription)
+                    appType: webAppLinux
+                    appName: $(webAppName)
+                    package: $(Pipeline.Workspace)/drop/$(Build.BuildId).zip
+                    runtimeStack: PYTHON|3.11
+                    startUpCommand: gunicorn --bind=0.0.0.0:8000 --worker-class gthread --threads 4 --timeout 600 wsgi:app
+                  displayName: Deploy

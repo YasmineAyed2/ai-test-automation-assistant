@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ADO &rarr; Playwright Spec Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+
+<div class="status-strip" id="statusStrip"></div>
+
+<header>
+  <div class="brand">
+    <div class="brand-mark">AT</div>
+    <div class="brand-text">ado<b>::</b>playwright &mdash; spec generator</div>
+  </div>
+  <div class="env-pill"><span class="dot live"></span>Playwright Spec Generator</div>
+</header>
+
+<div class="layout">
+
+  <!-- LEFT: generated test cases -->
+  <div class="explorer">
+    <div class="explorer-header">
+      <span>Generated Tests</span>
+      <span class="count" id="testCount">0</span>
+    </div>
+    <div class="test-list" id="testList">
+      <div class="explorer-empty" id="explorerEmpty">
+        <div class="glyph">&#9633;</div>
+        Generated tests will appear here.<br>Generate one to get started.
+      </div>
+    </div>
+  </div>
+
+  <!-- CENTER: spec viewer / editor -->
+  <div class="viewer">
+    <div class="tabbar">
+      <div class="tab" id="tab">
+        <span class="file-dot"></span>
+        <span id="tabLabel">no file yet</span>
+        <span class="review-pill" id="reviewPill" hidden></span>
+      </div>
+      <div class="toolbar">
+        <button id="copyBtn" title="Copy to clipboard">Copy</button>
+        <button id="downloadBtn" title="Download .spec.ts">Download</button>
+        <button id="editBtn" title="Edit this spec" disabled>Edit</button>
+        <button id="cancelBtn" title="Discard changes" hidden>Cancel</button>
+        <button id="saveBtn" title="Save reviewed spec" hidden>Save &amp; Mark Reviewed</button>
+      </div>
+    </div>
+
+    <div class="code-wrap" id="codeWrap">
+      <div class="empty-state" id="emptyState">
+        <div class="glyph">{ }</div>
+        <div class="title">No spec generated yet</div>
+        <div class="sub">Submit a test case ID on the right. The generated Playwright TypeScript will render here.</div>
+      </div>
+
+      <pre id="pre" hidden><code class="language-typescript" id="codeBlock"></code></pre>
+
+      <textarea id="editArea" spellcheck="false" hidden></textarea>
+    </div>
+  </div>
+
+  <!-- RIGHT: console -->
+  <div class="console">
+    <div class="console-header">Console</div>
+
+    <div class="log" id="log"></div>
+
+    <div class="composer">
+      <label for="testCaseInput">Test case ID</label>
+
+      <div class="composer-row">
+        <input
+          id="testCaseInput"
+          type="text"
+          inputmode="numeric"
+          placeholder="e.g. 132474"
+          autocomplete="off">
+
+        <button id="generateBtn">Generate</button>
+      </div>
+
+      <div class="hint">
+        Fetches the work item, then generates a .spec.ts.
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/typescript.min.js"></script>
+<script type="module" src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+flask>=3.1,<4
+gunicorn>=27.0,<28
+python-dotenv>=1.2,<2
+openai>=3.66,<4
+mcp>=2.3,<3

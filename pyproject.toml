@@ -1,0 +1,24 @@
+[project]
+name = "ado-playwright-spec-generator"
+version = "1.0.0"
+description = "Generate Playwright specs from Azure DevOps test cases using MCP and Azure OpenAI."
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = [
+    "E", "F", "W",  # pycodestyle + pyflakes
+    "I",            # import sorting
+    "N",            # pep8-naming
+    "UP",           # pyupgrade
+    "B",            # bugbear
+    "SIM",          # simplifications
+    "C4",           # comprehensions
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
